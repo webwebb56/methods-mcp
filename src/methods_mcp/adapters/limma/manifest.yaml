@@ -1,0 +1,60 @@
+# limma adapter manifest.
+#
+# Top-level keys (name, version, container, inputs, outputs) freeze at end of W1
+# as `ManifestHeader` in md_lab_contract. Nested input/output shapes freeze at W3.
+
+name: limma
+version: 0.1.0
+container: ghcr.io/webwebb56/method-limma:0.1.0
+
+# Input schema (DRAFT until W3)
+inputs:
+  intensity_parquet:
+    type: parquet
+    description: >
+      Long-format intensity matrix. Columns: sample, feature, intensity (log2).
+      Either a local path under the workspace or an S3 URI readable by the
+      container (credentials injected via env).
+    required: true
+  metadata_parquet:
+    type: parquet
+    description: >
+      Sample-level metadata. Must contain a `sample` column matching the
+      intensity matrix; additional columns define fixed + random effects.
+    required: true
+  contrast:
+    type: object
+    description: 'Contrast specification, e.g. {"case": "keto", "control": "control", "covariates": ["batch"]}'
+    required: true
+  params:
+    type: object
+    required: false
+    defaults:
+      trend: true
+      robust: true
+      adjust_method: BH
+      min_samples_per_group: 3
+
+# Output schema (DRAFT until W3)
+outputs:
+  results_parquet:
+    type: parquet
+    description: Per-feature results.
+    columns: [feature, logFC, avg_expr, t, p_value, adj_p_value, B]
+  summary:
+    type: object
+    fields:
+      n_sig: integer
+      top_hits: array
+      assumptions_met: boolean
+      warnings: array
+  methods_sentence:
+    type: string
+    description: Free-text methods sentence suitable for a paper's methods section.
+  provenance:
+    type: ProvenanceRecord
+    description: Appended verbatim to .md-lab/provenance.jsonl by the caller.
+
+# Citations appended to provenance.package_citations
+citations:
+  - Ritchie ME et al (2015) "limma powers differential expression analyses for RNA-sequencing and microarray studies." Nucleic Acids Research 43(7):e47
